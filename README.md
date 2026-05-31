@@ -1,15 +1,3 @@
----
-title: OmniSprint
-emoji: 🚀
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
-license: mit
-short_description: Coral-powered sprint intelligence for software teams
----
-
 <p align="center">
   <img width="400" height="200" alt="omnisprint_light_bg_400x200-3" src="https://github.com/user-attachments/assets/326e35f8-c09f-4bc0-91a8-0e7dc86377e4" />
 
@@ -18,39 +6,26 @@ short_description: Coral-powered sprint intelligence for software teams
 
 <p align="center"><strong>Coral-powered sprint intelligence for software teams.</strong></p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Built%20with-Coral-0ea5e9" alt="Built with Coral" />
-  <img src="https://img.shields.io/badge/Backend-FastAPI-059669" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-2563eb" alt="React TypeScript" />
-  <img src="https://img.shields.io/badge/Source-GitHub-111827" alt="GitHub" />
-  <img src="https://img.shields.io/badge/Use%20Case-Delivery%20Risk%20Intelligence-f97316" alt="Delivery Risk Intelligence" />
-</p>
-
-OmniSprint connects planning sheets with GitHub issues, pull requests, and CI signals to detect delivery risk and generate targeted follow-up drafts for project leads.
+omnisprint is a Coral-powered software delivery intelligence tool that helps teams stay on track by joining roadmap plans, GitHub issues, pull requests, and CI signals. It flags delivery risks, traces potential regression causes, and generates targeted follow-up drafts for the right leads and contributors.
 
 ## Table of Contents
 
 - [Problem](#problem)
 - [Solution](#solution)
-- [How is Coral being used?](#how-is-coral-being-used)
+- [How omnisprint uses coral?](#how-omnisprint-uses-coral)
+- [Coral, Gemini, and Token Efficiency](#coral-gemini-and-token-efficiency)
 - [Architecture](#architecture)
-- [How It Works](#how-it-works)
 - [Features](#features)
 - [Demo Workspace](#demo-workspace)
 - [Tech Stack](#tech-stack)
 - [Setup](#setup)
-- [Deploying to Hugging Face Spaces](#deploying-to-hugging-face-spaces)
-- [Environment Variables](#environment-variables)
-- [API Endpoints](#api-endpoints)
 - [Custom Coral Source Specs](#custom-coral-source-specs)
-- [Coral, Gemini, and Token Efficiency](#coral-gemini-and-token-efficiency)
-- [Roadmap](#roadmap)
-- [Security](#security)
 
 ## Problem
 
-OmniSprint is an AI-powered sprint tracking and engineering intelligence platform designed for fast-moving product and engineering teams.
-Most teams already track work across multiple tools: Linear for issues, GitHub for code, Notion for documentation, Google Sheets for planning, and team communication tools for follow-ups. The problem is that sprint health is rarely visible in one place. Project managers, engineering leads, and founders often need to manually check several systems to answer basic questions like:
+Modern software teams work across multiple disconnected tools. Planning may happen in Google Sheets, Notion, Jira, Linear, or Trello, while execution happens through GitHub issues, pull requests, commits, and CI/CD pipelines. Because this data is scattered, leads often struggle to understand which projects are on track, which ones are blocked, and why a sprint may slip.
+
+Manually checking Jira tickets, GitHub PRs, recent commits, failed CI checks, and planning sheets takes time and usually happens too late. Regression bugs are also difficult to trace because teams need to connect failed builds, recent code changes, linked issues, and project owners across different platforms. Project managers, engineering leads, and founders often need to manually check several systems to answer basic questions like:
 - Are we on track to complete the sprint?
 - Which tasks are blocked?
 - Which pull requests are pending review?
@@ -61,45 +36,80 @@ Most teams already track work across multiple tools: Linear for issues, GitHub f
 
 ## Solution
 
-OmniSprint solves this by connecting project management, documentation, spreadsheets, and engineering activity into one intelligent sprint cockpit.
+omnisprint provides a unified sprint intelligence layer for software teams by connecting planning tools, issue trackers, code repositories, and CI/CD systems in one place. Using Coral, omnisprint can query and join data across tools like Google Sheets, Jira, Linear, Notion, Trello, GitHub, and CI pipelines. 
 
-- Pull planning and GitHub evidence through Coral.
-- Group semi-structured planning rows into actual projects.
-- Extract and map linked issue/PR references.
-- Score project-level delivery risk.
-- Identify only projects that need attention.
-- Generate targeted Google chat/Slack/Whatsapp/email follow-up drafts only for `HIGH`/`CRITICAL` projects.
+Instead of manually checking every ticket, pull request, commit, and build, teams can instantly see which projects are healthy, which are at risk, and what is causing the risk.
 
-## How is Coral being used?
+The platform analyzes signals such as:
+- delayed or unresolved Jira/Linear tickets
+- stale GitHub issues and pull requests
+- failed CI checks
+- missing assignees or owners
+- recent commits linked to regressions
+- deadline mismatches between planning tools and GitHub activity
+- blocked or inactive tasks
+Based on these signals, omnisprint generates a clear project health view with risk scores, explanations, and suggested follow-ups which can also be customised according to the organisation's preference as it is just a evaluation system. Moreover, it can also help identify possible regression-causing commits by connecting recent code changes with failed builds or broken project status.
+
+## How omnisprint Uses Coral
+
+Coral acts as the unified data layer that brings planning, ownership, engineering execution, and CI signals into one SQL-queryable interface. omnisprint then builds risk intelligence, project prioritization, and targeted follow-up actions on top of that evidence.
+
+At a high level, omnisprint connects planning and ownership context with live engineering execution signals. Through Coral, the system can answer operational questions such as:
+
+* Which projects are slipping?
+* Which owners need follow-up?
+* Which GitHub issues, pull requests, commits, or CI signals support the risk?
+* What recent changes may have caused a regression?
+
+We also implemented **custom source specifications** so non-GitHub operational data can be queried like first-class tables. This includes planning project data, project-to-link mapping data, team ownership context, and optional CI signal data. These custom specs make semi-structured project management inputs SQL-addressable and joinable with GitHub evidence.
+
+For the assistant experience, Coral is equally central. The Gemini-powered layer does not fetch raw systems directly. Instead, it works through backend tools that are Coral-backed. This keeps responses grounded in real evidence and reduces unnecessary prompt context by retrieving focused data slices instead of sending large raw sheets, repositories, or ticket dumps to the model.
+
+* Primary retrieval ownership by Coral
+* Multi-source SQL access
+* Cross-source joins between planning and engineering data
+* Custom source-spec extensibility
+* Runtime schema and source-health validation
+* Retrieval-grounded AI reasoning for operational decision support
 
 In this repository:
 
 - Planning rows are queried from `planning.projects` (custom source spec).
-- In legacy demo naming, the same planning table can appear as `oppia_roadmap.projects`.
 - Link-index rows are queried from `planning.project_links`.
 - GitHub evidence is queried from `github.issues` and `github.pulls`.
-- Optional CI evidence is queried from `ci.signals`.
+- CI evidence is queried from `ci.signals`.
 - Backend executes `coral sql ...` via [`backend/coral_client.py`](backend/coral_client.py).
 - Source specs are versioned in [`coral/sources/`](coral/sources).
 - Health checks and source availability use `information_schema` checks.
 
-After Coral returns rows, OmniSprint performs:
 
-- project grouping
-- risk scoring
-- owner-level aggregation
-- targeted reminder generation
+## Coral, Gemini, and Token Efficiency
 
-### Why this helps the agent layer
+omnisprint uses a Gemini-powered agent layer for natural-language questions and response generation and Coral keeps the agent grounded and compact.
 
-Without Coral, the agent would need large raw planning-sheet exports and large GitHub dumps in prompt context.
+Without Coral:
 
-With Coral, OmniSprint retrieves focused rows and compact evidence first, then passes only relevant context into the Gemini/agent layer.
+- The agent would need large raw planning-sheet payloads.
+- It might also need large GitHub issue/PR dumps.
+- Context size and token usage would increase.
+- The model would have to search through unstructured data itself.
 
-This approach:
+With Coral:
 
-- can reduce token load
-- avoids dumping entire sheets/repos into Gemini
+- Backend queries Coral for specific rows/evidence via SQL.
+- Coral returns compact, structured results.
+- Gemini receives only relevant project evidence.
+- This helps reduce unnecessary context sent to the model.
+- It can lower token load and improve response grounding.
+- The agent focuses on reasoning/writing while Coral handles retrieval.
+
+Example focused retrieval query:
+
+```sql
+SELECT *
+FROM planning.projects
+WHERE lower(coalesce(status, '')) != 'completed';
+```
 
 ## Architecture
 
@@ -120,46 +130,56 @@ Project Evidence
    ↓
 Risk Engine
    ↓
-Owner Dashboard + Targeted Reminder Generator
+Owner Dashboard + Targeted Reminder Generator + Regression Identification
 ```
 
-### Component Breakdown
-
-- Frontend: React dashboard
-- Backend: FastAPI service
-- Coral Client: wrapper around `coral sql`
-- Normalizer: groups sheet rows into projects
-- Risk Engine: calculates project risk
-- Reminder Generator: creates Google Chat/email drafts
-- Coral Sources: planning/GitHub/CI/team retrieval specs
-
-## How It Works
-
-1. Sync/query planning-sheet data through Coral.
-2. Normalize sheet rows into project entities.
-3. Extract linked GitHub issue/PR numbers from subtasks and notes.
-4. Query GitHub issues and PRs through Coral.
-5. Join planning and GitHub evidence in backend.
-6. Score delivery risk at project level.
-7. Generate targeted follow-up drafts for high-risk projects.
-8. Surface projects/owners/reminders in the frontend dashboard.
 
 ## Features
 
-- Project risk dashboard
-- Owner-level risk summaries
-- High-risk project detection
-- GitHub issue/PR evidence mapping
-- Stale PR/issue signal handling
-- Blocked/overdue project detection
-- Targeted reminder generation
-- Copy-ready Google Chat messages
-- Email draft links
-- Coral-powered source health checks
+### Unified Sprint Risk Dashboard
+
+omnisprint brings planning, ownership, GitHub activity, issue tracking, and CI signals into one dashboard. Instead of switching between Google Sheets, Jira, Linear, Notion, GitHub, and CI tools, teams can see project health from a single place.
+
+### Project-Level Risk Scoring
+
+omnisprint analyzes each project at the sprint or milestone level and assigns a clear risk status. It does not only flag individual tickets; it evaluates the full delivery picture using planning deadlines, linked issues, pull requests, owners, and engineering activity.
+
+### Cross-Source Evidence with Coral
+
+Using Coral’s SQL-based retrieval layer, omnisprint joins planning data with execution signals from GitHub and other project management tools. Every risk shown in the dashboard is backed by linked evidence such as issues, PRs, commits, owners, and CI status.
+
+### Regression Cause Identification
+
+omnisprint helps identify possible causes of regressions by connecting recent commits, pull requests, failed checks, and related issues. This allows teams to quickly understand what may have broken and where to investigate first.
+
+### Stale PR and Blocker Detection
+
+The system detects stale pull requests, inactive issues, unresolved blockers, delayed tasks, missing updates, and failed CI checks. These signals are used to explain why a project may be slipping.
+
+### Targeted Follow-Up Drafts
+
+omnisprint generates focused follow-up drafts for the right owners or leads. Instead of sending generic reminders, it creates messages based on the exact project risk, linked evidence, and responsible person.
+
+### Source-Aware Assistant
+
+The Gemini-powered assistant works through Coral-backed backend tools, allowing users to ask questions such as “Which projects are at risk?”, “Why is this sprint slipping?”, or “Which PR may have caused the regression?” Responses are grounded in retrieved project evidence.
+
+### Custom Source Specs
+
+omnisprint supports custom Coral source specifications for operational data such as planning sheets, team directories, project mappings, ownership information, and optional CI signals. This makes internal planning data SQL-queryable and joinable with GitHub evidence.
+
+### Runtime Source Health Checks
+
+The system verifies table and source availability at runtime, helping ensure that the dashboard and assistant are working with valid data sources.
+
+### Actionable Project Prioritization
+
+omnisprint helps teams prioritize what needs attention first by ranking projects based on risk, urgency, deadlines, and evidence strength. This allows leads to focus on the work most likely to miss delivery targets.
+
 
 ## Demo Workspace
 
-For the demo, OmniSprint is connected to:
+For the demo, omnisprint is connected to:
 
 - Oppia Foundation public quarterly planning sheet
 - Oppia GitHub repository
@@ -208,95 +228,10 @@ make demo
 - Never commit `.env`.
 - Keep `.env.example` secret-free.
 
-## Deploying to Hugging Face Spaces
-
-OmniSprint should be deployed as a **Docker Space** because it requires FastAPI, React, Coral CLI, and source-registration scripts.
-
-1. Go to `https://huggingface.co/spaces`.
-2. Create a new Space.
-3. Name: `omnisprint`.
-4. SDK: `Docker`.
-5. Visibility: Public or Private.
-6. Push this repository to the Space remote.
-7. Add Hugging Face Space Secrets:
-`GITHUB_TOKEN`
-`GEMINI_API_KEY` (optional)
-8. Add Hugging Face Space Variables:
-`GITHUB_OWNER=oppia`
-`GITHUB_REPO=oppia`
-`GEMINI_MODEL=gemini-2.5-flash`
-`WORKSPACE_ORG_NAME=Oppia Demo`
-`PLANNING_CSV_URL=<public planning csv>`
-9. Wait for Docker build + startup.
-10. Open the Space URL.
-
-Local Docker test:
-
-```bash
-docker build -t omnisprint .
-docker run --rm -p 7860:7860 \
-  -e GITHUB_TOKEN=... \
-  -e GITHUB_OWNER=oppia \
-  -e GITHUB_REPO=oppia \
-  -e GEMINI_API_KEY=... \
-  -e PORT=7860 \
-  omnisprint
-```
-
-Open:
-
-```text
-http://localhost:7860
-```
-
-## Environment Variables
-
-Current primary variables used by OmniSprint:
-
-```env
-WORKSPACE_ORG_NAME=Your Org
-GITHUB_OWNER=oppia
-GITHUB_REPO=oppia
-GITHUB_TOKEN=
-PLANNING_CSV_URL=
-PLANNING_SHEET_ID=
-PLANNING_GID=
-TEAM_CSV_URL=
-TEAM_SHEET_ID=
-TEAM_GID=
-PLANNING_SCHEMA=planning
-PLANNING_PROJECTS_TABLE=projects
-PLANNING_PROJECT_LINKS_TABLE=project_links
-TEAM_SCHEMA=team_context
-TEAM_MEMBERS_TABLE=members
-PORT=7860
-BACKEND_PORT=8000
-FRONTEND_PORT=5173
-GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
-OMNISPRINT_AGENT_MAX_TOOL_CALLS=5
-GITHUB_MATCH_TARGET_REPO_ONLY=0
-```
-
-## API Endpoints
-
-- `GET /api/health`
-- `GET /api/projects`
-- `GET /api/owners`
-- `GET /api/reminders/high-risk`
-- `POST /api/reminders/generate`
-- `POST /api/agent-query`
-
-Additional useful endpoints:
-
-- `POST /api/agent/ask`
-- `GET /api/activity/latest`
-- `POST /api/sync-planning`
-- `GET /api/sync-status`
 
 ## Custom Coral Source Specs
 
-OmniSprint uses Coral source specs to expose project-management data as SQL-queryable tables.
+omnisprint uses Coral source specs to expose project-management data as SQL-queryable tables.
 
 ### Source specs currently present in this repo
 
@@ -304,13 +239,6 @@ OmniSprint uses Coral source specs to expose project-management data as SQL-quer
 - [`coral/sources/ci_signals.yaml`](coral/sources/ci_signals.yaml)
 - [`coral/sources/team_directory.yaml`](coral/sources/team_directory.yaml)
 
-### Source specs referenced in earlier demo iterations
-
-The following names may appear in older docs/branches but are not the current default in this branch:
-
-- `coral/sources/oppia_roadmap_sheet.yaml` (replaced by `planning_sheet.yaml`)
-- `coral/sources/oppia_team_sheet.yaml` (replaced by `team_directory.yaml`)
-- `coral/sources/blocker_notes.yaml` (optional, not present by default)
 
 ### What each source does
 
@@ -325,10 +253,6 @@ The following names may appear in older docs/branches but are not the current de
 3. `team_directory.yaml`
 - Exposes team context as `team_context.members`.
 - Purpose: contributor-owner/email mapping for targeted reminders.
-
-4. Optional `blocker_notes.yaml` (if added)
-- Suggested table: `team_context.blocker_notes`.
-- Purpose: human context such as dependency blockers, review bottlenecks, delayed ownership.
 
 ### Bundled vs custom Coral sources
 
@@ -357,64 +281,3 @@ Register local specs:
 | GitHub PRs | `github.pulls` | Bundled Coral source | PR state, staleness, review status |
 | CI signals | `ci.signals` | Custom source spec | Failing/flaky checks |
 | Team members | `team_context.members` | Custom source spec | Contributor/email mapping |
-| Blocker notes (optional) | `team_context.blocker_notes` | Custom source spec | Human project context |
-
-> Legacy demo table names such as `oppia_roadmap.projects` and `oppia_team.members` can be supported via schema aliases, but current default schemas are `planning` and `team_context`.
-
-## Coral, Gemini, and Token Efficiency
-
-OmniSprint can use a Gemini-powered agent layer for natural-language questions and response generation, but Coral keeps the agent grounded and compact.
-
-Without Coral:
-
-- The agent would need large raw planning-sheet payloads.
-- It might also need large GitHub issue/PR dumps.
-- Context size and token usage would increase.
-- The model would have to search through unstructured data itself.
-
-With Coral:
-
-- Backend queries Coral for specific rows/evidence via SQL.
-- Coral returns compact, structured results.
-- Gemini receives only relevant project evidence.
-- This helps reduce unnecessary context sent to the model.
-- It can lower token load and improve response grounding.
-- The agent focuses on reasoning/writing while Coral handles retrieval.
-
-Example focused retrieval query:
-
-```sql
-SELECT *
-FROM planning.projects
-WHERE lower(coalesce(status, '')) != 'completed';
-```
-
-
-## Roadmap
-
-- Real-time planning-source connector improvements
-- Native Google Chat integration (send workflow)
-- Deeper GitHub Actions/CI diagnostics
-- Slack/Linear/Jira adapters
-- Historical risk trends and reporting
-- Multi-workspace support
-- Admin configuration UI
-
-## Security
-
-- Use a read-only GitHub token where possible.
-- Never commit `.env`.
-- No automatic reminders are sent by default.
-- Leads review and send generated drafts manually.
-
----
-
-For contribution and implementation details, start with:
-
-- [`backend/main.py`](backend/main.py)
-- [`backend/normalizer.py`](backend/normalizer.py)
-- [`backend/risk_engine.py`](backend/risk_engine.py)
-- [`backend/reminder_generator.py`](backend/reminder_generator.py)
-- [`backend/agent_tools.py`](backend/agent_tools.py)
-- [`backend/gemini_agent.py`](backend/gemini_agent.py)
-- [`coral/sources/`](coral/sources)
