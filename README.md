@@ -188,7 +188,6 @@ For the demo, omnisprint is connected to:
 
 
 
-
 ## Tech Stack
 
 - Coral (retrieval/query layer)
@@ -199,7 +198,12 @@ For the demo, omnisprint is connected to:
 - Planning-sheet source via Coral custom spec
 - Gemini-powered agent layer with deterministic fallback
 
+Use this cleaned version in your README:
+
+```md
 ## Setup
+
+For Hugging Face Docker Spaces, you do **not** install Coral manually; it is installed in the container via `Dockerfile`.
 
 ### 1. Clone the repository
 ```bash
@@ -207,12 +211,12 @@ git clone git@github.com:rohanmalhotracodes/omnisprint.git
 cd omnisprint
 ```
 
-### 2. Install prerequisites
+### 2. Install prerequisites (local development)
 ```bash
 # macOS (Homebrew)
-brew install python@3.11 node coral
+brew install python@3.11 node withcoral/tap/coral
 
-# verify
+# Verify
 python3 --version
 node --version
 npm --version
@@ -222,7 +226,7 @@ coral --version
 Recommended:
 - Python `3.10+`
 - Node `20+`
-- Coral CLI installed and available in `PATH`
+- Coral CLI in `PATH`
 
 ### 3. Configure environment
 ```bash
@@ -250,7 +254,7 @@ make build
 
 This will:
 - create `backend/.venv`
-- install backend dependencies in `.venv`
+- install backend dependencies into `.venv`
 - install frontend dependencies
 - register Coral sources
 - compile backend
@@ -279,36 +283,36 @@ curl http://localhost:8000/api/reminders/high-risk
 ```
 
 ### Notes
+- Add `GITHUB_TOKEN` in `.env` for better GitHub reliability/rate limits.
+- Add `GEMINI_API_KEY` in `.env` to enable Gemini assistant mode.
+- Set `PLANNING_CSV_URL` and `TEAM_CSV_URL` to load planning/team data for dashboard views and normalized project mapping.
+```
 
-- Add `GITHUB_TOKEN` in `.env` for better GitHub source reliability/rate limits.
-- Add `GEMIN_API_KEY` in `.env` for setting up Gemini API.
-- Fill these `PLANNING_CSV_URL=` `TEAM_CSV_URL=` for running the project dashboard and looking at the issues, it will automatically pick up data in a normalized format.
-
-
+```md
 ## Custom Coral Source Specs
 
-omnisprint uses Coral source specs to expose project-management data as SQL-queryable tables.
+OmniSprint uses Coral source specs to expose project-management data as SQL-queryable tables.
 
-### Source specs currently present in this repo
+### Source specs in this repo
 
 - [`coral/sources/planning_sheet.yaml`](coral/sources/planning_sheet.yaml)
 - [`coral/sources/ci_signals.yaml`](coral/sources/ci_signals.yaml)
 - [`coral/sources/team_directory.yaml`](coral/sources/team_directory.yaml)
 
-
 ### What each source does
 
 1. `planning_sheet.yaml`
-- Exposes planning data as `planning.projects` and `planning.project_links`.
-- Purpose: project names, leads, contributors, status, subtasks, planned dates, notes, and GitHub links.
+- Exposes `planning.projects` and `planning.project_links`
+- Purpose: projects, leads, contributors, status, subtasks, planned dates, notes, and GitHub links
 
 2. `ci_signals.yaml`
-- Exposes CI/check signals as `ci.signals`.
-- Purpose: failing/flaky signal enrichment for linked PRs.
+- Exposes `ci.signals`
+- Purpose: CI/check enrichment (failed/flaky signals) for linked PRs
 
 3. `team_directory.yaml`
-- Exposes team context as `team_context.members`.
-- Purpose: contributor-owner/email mapping for targeted reminders.
+- Exposes `team_context.members`
+- Purpose: contributor-owner-email mapping for targeted reminders
+```
 
 ### Bundled vs custom Coral sources
 
