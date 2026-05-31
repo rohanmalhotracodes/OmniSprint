@@ -201,32 +201,88 @@ For the demo, omnisprint is connected to:
 
 ## Setup
 
-From project root:
+### 1. Clone the repository
+```bash
+git clone git@github.com:rohanmalhotracodes/omnisprint.git
+cd omnisprint
+```
 
+### 2. Install prerequisites
+```bash
+# macOS (Homebrew)
+brew install python@3.11 node coral
+
+# verify
+python3 --version
+node --version
+npm --version
+coral --version
+```
+
+Recommended:
+- Python `3.10+`
+- Node `20+`
+- Coral CLI installed and available in `PATH`
+
+### 3. Configure environment
 ```bash
 cp .env.example .env
+```
+
+Edit `.env` and set at least:
+```env
+GITHUB_OWNER=oppia
+GITHUB_REPO=oppia
+GITHUB_TOKEN=YOUR_GITHUB_TOKEN
+
+PLANNING_CSV_URL=YOUR_PLANNING_CSV_URL
+TEAM_CSV_URL=YOUR_TEAM_CSV_URL   # optional but recommended
+
+WORKSPACE_ORG_NAME=Your Org
+GEMINI_API_KEY=YOUR_GEMINI_KEY   # optional
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+### 4. Build everything
+```bash
 make build
+```
+
+This will:
+- create `backend/.venv`
+- install backend dependencies in `.venv`
+- install frontend dependencies
+- register Coral sources
+- compile backend
+- build frontend
+
+### 5. Run the app
+```bash
 make run
 ```
 
-Alternative:
+Open:
+- Frontend: `http://localhost:5173`
+- Backend health: `http://localhost:8000/api/health`
 
-```bash
-./build.sh
-./run.sh
-```
-
-One-command dev flow:
-
+### 6. Run full local demo flow
 ```bash
 make demo
+```
+
+### 7. Verify setup
+```bash
+curl http://localhost:8000/api/health
+curl http://localhost:8000/api/projects
+curl http://localhost:8000/api/owners
+curl http://localhost:8000/api/reminders/high-risk
 ```
 
 ### Notes
 
 - Add `GITHUB_TOKEN` in `.env` for better GitHub source reliability/rate limits.
-- Never commit `.env`.
-- Keep `.env.example` secret-free.
+- Add `GEMIN_API_KEY` in `.env` for setting up Gemini API.
+- Fill these `PLANNING_CSV_URL=` `TEAM_CSV_URL=` for running the project dashboard and looking at the issues, it will automatically pick up data in a normalized format.
 
 
 ## Custom Coral Source Specs
